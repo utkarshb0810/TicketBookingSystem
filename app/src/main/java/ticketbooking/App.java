@@ -9,6 +9,7 @@ import java.util.UUID;
 import ticketbooking.Util.UserServiceUtil;
 import ticketbooking.entities.Train;
 import ticketbooking.entities.User;
+import ticketbooking.services.LoginResult;
 import ticketbooking.services.UserBookingService;
 
 public class App {
@@ -25,7 +26,7 @@ public class App {
             e.printStackTrace();
             return;
         }
-        while (option != 7) {
+        while (option != 8) {
             System.out.println("1. Sign Up");
             System.out.println("2. Login");
             System.out.println("3. Book Ticket");
@@ -52,14 +53,16 @@ public class App {
                     String loginName = scanner.next();
                     System.out.println("Enter the password to login");
                     String loginPassword = scanner.next();
-                    User loginUser = new User(loginName, loginPassword, UserServiceUtil.hashPassword(loginPassword),
-                            new ArrayList<>(), UUID.randomUUID().toString());
-                    try {
-                        userBookingService = new UserBookingService(loginUser);
-                    } catch (Exception e) {
-                        System.out.println("There is something wrong while logging in");
-                        return;
+                    User loginUser = new User(loginName, loginPassword, null, new ArrayList<>(), null);
+                    switch (userBookingService.loginUser(loginUser)) {
+                        case SUCCESS -> System.out.println("\n>>> Login successful! <<<\n");
+                        case USER_NOT_FOUND -> System.err.println(
+                                "\n>>> Username not found. Please sign up or login again. <<<\n");
+                        case WRONG_PASSWORD -> System.err.println(
+                                "\n>>> Incorrect password. Please try again. <<<\n");
                     }
+                    System.out.flush();
+                    System.err.flush();
                     break;
                 case 3:
                     // Book Ticket

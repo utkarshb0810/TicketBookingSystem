@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Optional;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import ticketbooking.Util.UserServiceUtil;
 import ticketbooking.entities.Ticket;
 import ticketbooking.entities.Train;
@@ -18,10 +20,12 @@ public class UserBookingService {
     // such as booking a ticket, canceling a ticket, etc.
     private User user;
     private List<User> userList; // list of all users to read and write to json file
-    private static final String USERS_FILE_PATH = "app/src/main/java/ticketbooking/localDb/users.json";
+    private static final String USERS_FILE_PATH = "src/main/java/ticketbooking/localDb/users.json";
 
     // mapper to convert user object to json and vice versa
-    private ObjectMapper objectMapper = new ObjectMapper();
+    private ObjectMapper objectMapper = new ObjectMapper()
+            .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     public UserBookingService(User user) throws IOException {
         this.user = user;
@@ -49,12 +53,20 @@ public class UserBookingService {
         return Boolean.TRUE; // user signed up successfully
     }
 
-    public Boolean loginUser(User user) {
-        Optional<User> existingUser = userList.stream()
-                .filter(u -> u.getName().equals(user.getName())
-                        && UserServiceUtil.checkPassword(user.getPassword(), u.getHashedPassword()))
+    public LoginResult loginUser(User user) {
+        Optional<User> byName = userList.stream()
+                .filter(u -> u.getName().equals(user.getName()))
                 .findFirst();
-        return existingUser.isPresent() ? Boolean.TRUE : Boolean.FALSE;
+        if (byName.isEmpty()) {
+            return LoginResult.USER_NOT_FOUND;
+        }
+        User storedUser = byName.get();
+        if (storedUser.getHashedPassword() == null
+                || !UserServiceUtil.checkPassword(user.getPassword(), storedUser.getHashedPassword())) {
+            return LoginResult.WRONG_PASSWORD;
+        }
+        this.user = storedUser;
+        return LoginResult.SUCCESS;
     }
 
     public Boolean logOut() {

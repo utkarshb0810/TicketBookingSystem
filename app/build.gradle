@@ -36,3 +36,7 @@ application {
     // Define the main class for the application.
     mainClass = 'ticketbooking.App'
 }
+
+tasks.named('run', JavaExec) {
+    standardInput = System.in
+}
